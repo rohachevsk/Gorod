@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Погода в городе</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f0f0;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 30px;
+            border: 1px solid #ddd;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .search-box {
+            margin-bottom: 20px;
+        }
+        
+        input {
+            width: 70%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        button:hover {
+            background: #45a049;
+        }
+        
+        .weather-info {
+            display: none;
+        }
+        
+        .city-name {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .temperature {
+            font-size: 48px;
+            margin: 20px 0;
+        }
+        
+        .description {
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+        
+        .details {
+            margin: 20px 0;
+            line-height: 2;
+        }
+        
+        .sun-times {
+            background: #fff9e6;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid #e6d68a;
+        }
+        
+        .sun-item {
+            margin: 10px 0;
+            font-size: 18px;
+        }
+        
+        .error {
+            display: none;
+            background: #f44336;
+            color: white;
+            padding: 10px;
+            margin-top: 10px;
+        }
+        
+        .loading {
+            display: none;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌤️ Погода в городе</h1>
+        
+        <div class="search-box">
+            <input type="text" id="cityInput" placeholder="Введите название города..." onkeypress="if(event.key==='Enter') getWeather()">
+            <button onclick="getWeather()">Поиск</button>
+        </div>
+        
+        <div class="loading" id="loading">Загрузка...</div>
+        <div class="error" id="error"></div>
+        
+        <div class="weather-info" id="weatherInfo">
+            <div class="city-name" id="cityName"></div>
+            
+            <div class="temperature" id="temperature"></div>
+            <div class="description" id="description"></div>
+            
+            <div class="details">
+                <div>Ощущается как: <strong id="feelsLike"></strong></div>
+                <div>Влажность: <strong id="humidity"></strong></div>
+                <div>Ветер: <strong id="wind"></strong></div>
+                <div>Давление: <strong id="pressure"></strong></div>
+            </div>
+            
+            <div class="sun-times">
+                <div class="sun-item">Рассвет: <strong id="sunrise"></strong></div>
+                <div class="sun-item">Закат: <strong id="sunset"></strong></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = 'ea7a9a6eda797cba71c1583db6da15a4';
+        
+        async function getWeather() {
+            const city = document.getElementById('cityInput').value.trim();
+            
+            if (!city) {
+                showError('Введите название города');
+                return;
+            }
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('weatherInfo').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+            
+            try {
+                const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric&lang=ru`;
+                console.log('Запрос:', url);
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                console.log('Ответ:', data);
+                
+                if (!response.ok) {
+                    throw new Error(data.message || 'Город не найден');
+                }
+                
+                displayWeather(data);
+                
+            } catch (err) {
+                console.error('Ошибка:', err);
+                showError('Ошибка: ' + err.message + '. Попробуйте ввести город на английском (например: London, Paris, Kyiv)');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+        
+        function displayWeather(data) {
+            document.getElementById('cityName').textContent = data.name + ', ' + data.sys.country;
+            document.getElementById('temperature').textContent = Math.round(data.main.temp) + '°C';
+            document.getElementById('description').textContent = data.weather[0].description;
+            document.getElementById('feelsLike').textContent = Math.round(data.main.feels_like) + '°C';
+            document.getElementById('humidity').textContent = data.main.humidity + '%';
+            document.getElementById('wind').textContent = Math.round(data.wind.speed) + ' м/с';
+            document.getElementById('pressure').textContent = data.main.pressure + ' hPa';
+            
+            document.getElementById('sunrise').textContent = formatTime(data.sys.sunrise, data.timezone);
+            document.getElementById('sunset').textContent = formatTime(data.sys.sunset, data.timezone);
+            
+            document.getElementById('weatherInfo').style.display = 'block';
+        }
+        
+        function formatTime(timestamp, timezone) {
+            const date = new Date((timestamp + timezone) * 1000);
+            const hours = date.getUTCHours().toString().padStart(2, '0');
+            const minutes = date.getUTCMinutes().toString().padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+        
+        function showError(message) {
+            const errorEl = document.getElementById('error');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+            document.getElementById('weatherInfo').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
